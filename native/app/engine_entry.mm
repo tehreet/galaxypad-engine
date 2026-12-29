@@ -250,3 +250,13 @@ extern "C" __attribute__((visibility("default"))) std::uint64_t galaxypad_engine
 #include "galaxypad_camera.inc"
 #include "galaxypad_movement.inc"
 #include "galaxypad_levels.inc"
+
+#include <petari/extra_options.hpp>
+
+extern "C" __attribute__((visibility("default"))) void galaxypad_engine_extras(int fast, int logos, int lives, int bits) {
+    namespace Options = PetariNative::Extra;
+    Options::fast.store(fast != 0);
+    Options::logos.store(logos != 0);
+    Options::lives.store(lives != 0);
+    Options::bits.store(bits != 0);
+}
