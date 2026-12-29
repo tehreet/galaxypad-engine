@@ -43,6 +43,7 @@ namespace {
         TVec3f lastDir = TVec3f(0.0f, 0.0f, 1.0f);
     };
     OdysseyAir sOdyssey;
+    bool sDivedThisJump = false;
     bool sOdysseyGroundPoundJump = false;  // the next tryJump is a ground-pound jump
     PetariNative::Odyssey::Air sOdysseyLanded = PetariNative::Odyssey::Air::None;  // the mod's move that just landed (doLanding)
 
@@ -368,6 +369,7 @@ void Mario::tryJump() {
 #ifdef PETARI_NATIVE
     // OdysseyMovement: SMO's chain rules choose single/double/triple (within 10
     // grounded frames, at full speed, within 45 degrees of the last jump).
+    sDivedThisJump = false;
     const bool odysseyJump = petari_mod_enabled(kModOdysseyMovement) && _430 >= 0 && _430 <= 2 && !_1C._A && !_1C._B &&
                              getFloorCode() != 0x20 && !_10._1A && getPlayerMode() != 4 && getPlayerMode() != 6;
     TVec3f odysseyDir;
@@ -1654,6 +1656,7 @@ void Mario::procJump(bool a1) {
 #ifdef PETARI_NATIVE
         sOdysseyLanded = sOdyssey.active ? sOdyssey.air.kind : PetariNative::Odyssey::Air::None;
         sOdyssey.active = false;
+        sDivedThisJump = false;
         PetariNative::Odyssey::Live::noSpinAir = false;
 #endif
         doLanding();
@@ -1908,7 +1911,14 @@ bool Mario::jumpToHipDrop() {
 void Mario::procHipDrop() {
     f32 gravityHipDrop;
 #ifdef PETARI_NATIVE
-    if (odysseyOn() && getPlayerMode() == 0 && !mMovementStates._1 && mActor->isRequestSpin()) {
+    const bool airborne = odysseyOn() && getPlayerMode() == 0 && !mMovementStates._1;
+    const bool jumpDive = airborne && PetariNative::Odyssey::Live::jumpDive.load() &&
+        !sDivedThisJump && !isSwimming() && checkTrgA() &&
+        ((isAnimationRun(_720) && !isAnimationTerminate(nullptr)) ||
+         !PetariNative::Odyssey::landingSoon(mVerticalSpeed, getGravityVec()->dot(mJumpVec),
+                                             mActor->getConst().getTable()->mGravityHipDrop));
+    if (airborne && (mActor->isRequestSpin() || jumpDive)) {
+        sDivedThisJump = true;
         // SMO's dive: Spin during a ground pound in the air (wind-up or fall) dives
         // forward along the facing: 20 forward, 28 up, gravity 2.0. Galaxy has no
         // dive; it uses _430 5 (the long jump's type, which also keeps a new ground

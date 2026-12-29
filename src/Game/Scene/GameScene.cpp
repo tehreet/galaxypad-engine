@@ -50,6 +50,8 @@ extern "C" void petari_os_preemption_point(void);
 #include "Game/System/GalaxyMoveArgument.hpp"
 #include "Game/System/GameSequenceFunction.hpp"
 #include <petari/player_launch.hpp>
+#include <petari/pointer_walk.hpp>
+#include "Game/Util/GamePadUtil.hpp"
 // StorySequenceExecutor.cpp
 bool petariDirectStageMove(GalaxyMoveArgument* pMoveArgument, const char* pStage, s32 selected, const char* pLabel);
 #endif
@@ -84,6 +86,9 @@ GameScene::GameScene()
 }
 
 GameScene::~GameScene() {
+#ifdef PETARI_NATIVE
+    PetariNative::PointerWalk::direction.store({});
+#endif
     MR::destroySceneMessage();
     NPCFunction::deleteNPCData();
     MR::onStarPointerSceneOut();
@@ -193,6 +198,18 @@ void GameScene::update() {
     updateNerve();
 
 #ifdef PETARI_NATIVE
+    // L3 can steer toward the live Star Pointer. No synthetic movement in menus or demos.
+    if (PetariNative::PointerWalk::held.load()) {
+        PetariNative::PointerWalk::Stick stick{};
+        TVec2f center;
+        if (MR::isExistMario() && isPermitToPauseMenu() && !MR::isOffPlayerControl() &&
+            !MR::isSystemTalking() && !MR::isMoviePlayingOnSequence() &&
+            MR::isCorePadPointInScreen(WPAD_CHAN0) && MR::calcScreenPosition(&center, *MR::getPlayerCenterPos())) {
+            const TVec2f* pointer = MR::getStarPointerScreenPosition(WPAD_CHAN0);
+            if (pointer) stick = PetariNative::PointerWalk::toward(pointer->x - center.x, pointer->y - center.y, MR::getScreenHeight());
+        }
+        PetariNative::PointerWalk::direction.store(stick);
+    }
     // Home menu Level Select: warp once normal play allows a pause (no demo,
     // wipe, death or damage), through the game's own galaxy move.
     if (PetariNative::PlayerLaunch::warpPending.load() && isPermitToPauseMenu()) {

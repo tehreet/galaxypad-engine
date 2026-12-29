@@ -2,6 +2,7 @@
 // numbers that follow from OdysseyDecomp's PlayerConst and that the SMO
 // community measured (docs/dev/ODYSSEY_MOVEMENT.md, section 6).
 #include "petari/odyssey_move.hpp"
+#include "petari/pointer_walk.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -137,6 +138,23 @@ static void testGroundPoundAndRoll() {
     check(!groundPoundJumpAllowed(4) && groundPoundJumpAllowed(5) && groundPoundJumpAllowed(30) && !groundPoundJumpAllowed(31),
           "ground-pound jump window: landing frames 5-30");
     check(near(groundPoundFallSpeed(), 45.0f), "ground pound falls at 45");
+    check(landingSoon(225, 45, 2) && !landingSoon(226, 45, 2), "reserve five frames for the landing jump");
+    check(landingSoon(30, -10, 2) && !landingSoon(31, 0, 2), "account for acceleration while falling");
+    namespace Walk = PetariNative::PointerWalk;
+    check(Walk::toward(2, 0, 100).x == 0 && Walk::toward(50, 0, 0).x == 0, "pointer walking dead zone and invalid screen");
+    float x = 0, y = 0;
+    Walk::setHeld(true);
+    Walk::direction.store(Walk::toward(30, -40, 100));
+    Walk::apply(&x, &y);
+    check(near(x, .6f) && near(y, .8f), "held pointer steering with screen Y inverted");
+    x = -.5f;
+    y = 0;
+    Walk::apply(&x, &y);
+    check(near(x, -.5f) && y == 0, "a physical stick wins");
+    Walk::setHeld(false);
+    x = 0;
+    Walk::apply(&x, &y);
+    check(x == 0 && y == 0, "release stops pointer movement");
     RollState r = startRoll(5.0f, false);
     check(r.rolling && near(r.speed, 20.0f), "roll starts at 20");
     check(near(startRoll(5.0f, true).speed, 30.0f), "ground-pound roll starts at 30");

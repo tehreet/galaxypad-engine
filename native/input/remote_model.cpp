@@ -1,4 +1,5 @@
 #include "remote_model.hpp"
+#include <petari/pointer_walk.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -420,6 +421,7 @@ void RemoteModel::stickVector(float* x, float* y) const {
     if (*x == 0.0f && *y == 0.0f && mFocused) {
         // No stick keys: a controller's left stick, analog.
         padStick(PadAxis::LeftX, PadAxis::LeftY, x, y);
+        PetariNative::PointerWalk::apply(x, y);
     }
     if ((mOutput & kBitWalk) != 0) {
         const float scale = std::clamp(mSettings.walkStickScale, 0.0f, 1.0f);

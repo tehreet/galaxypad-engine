@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <atomic>
 
 namespace PetariNative::Odyssey {
 
@@ -292,6 +293,18 @@ inline bool groundPoundJumpAllowed(int landingFrame) {
 // Ground-pound fall speed: HipDropSpeed added on the first frame, capped.
 inline float groundPoundFallSpeed() { return std::min(Const::HipDropSpeed, Const::HipDropSpeedMax); }
 
+// MacioGalaxy 60662da6, MarioJump.cpp (CC0). Reserve presses near the
+// ground for a buffered ground-pound jump instead of starting a dive.
+inline bool landingSoon(float height, float downSpeed, float gravity) {
+    float speed = std::max(downSpeed, 0.0f);
+    for (int i = 0; i < Const::ContinuousJumpPreInputFrame; ++i) {
+        speed = std::min(speed + gravity, groundPoundFallSpeed());
+        height -= speed;
+        if (height <= 0.0f) return true;
+    }
+    return false;
+}
+
 // Rolling: starts at least SlopeRollingSpeedStart, decays ×0.998 per frame on
 // flat ground, ends below SlopeRollingSpeedEnd; a boost (Spin, at least
 // SlopeRollingReStartInterval frames apart) raises it to at least `bump`.
@@ -331,6 +344,7 @@ inline float stepWallSlide(float down, int frame) {
 // requests, MarioWalk.cpp runs the roll, MarioJump.cpp turns a jump while
 // rolling into a long jump.
 namespace Live {
+inline std::atomic<bool> jumpDive{false};
 inline RollState roll;
 inline bool rollStart = false;  // Spin while crouching on the ground
 inline bool rollBoost = false;  // Spin while rolling
