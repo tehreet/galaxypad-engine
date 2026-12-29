@@ -246,3 +246,7 @@ extern "C" __attribute__((visibility("default"))) int galaxypad_engine_smooth_mo
 extern "C" __attribute__((visibility("default"))) std::uint64_t galaxypad_engine_presented_frames(void) {
     return App::Seam::presentedFrames();
 }
+
+#include "galaxypad_camera.inc"
+#include "galaxypad_movement.inc"
+#include "galaxypad_levels.inc"
