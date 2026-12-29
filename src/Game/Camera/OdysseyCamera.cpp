@@ -187,10 +187,11 @@ void petariOdysseyCameraApply(CameraDirector* pDirector) {
     const V target = add(feet, mul(up, kTargetLift - gOrbit.absorb));
 
     // Input: degrees this frame.
-    const float rate = 1.2f * sensitivity(in.speed);
+    const float yawRate = 1.2f * sensitivity(in.speed);
+    const float pitchRate = 1.2f * sensitivity(in.pitchSpeed);
     const float sx = in.invertX ? -1.0f : 1.0f, sy = in.invertY ? -1.0f : 1.0f;
-    float yaw = (in.stickX * 3.0f + in.yawHold * 2.0f) * rate + in.mouseYaw * rate / 1.2f;
-    float pitch = (in.stickY * 2.0f + in.pitchHold * 1.5f) * rate + in.mousePitch * rate / 1.2f;
+    float yaw = (in.stickX * 3.0f + in.yawHold * 2.0f) * yawRate + in.mouseYaw * yawRate / 1.2f;
+    float pitch = (in.stickY * 2.0f + in.pitchHold * 1.5f) * pitchRate + in.mousePitch * pitchRate / 1.2f;
     yaw *= sx * kDeg;
     pitch *= sy * kDeg;
     yaw = clampf(yaw, -kMaxTurn, kMaxTurn);

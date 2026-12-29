@@ -2103,6 +2103,20 @@ void testCamera() {
     const std::string text = Camera::serialize();
     Camera::resetForTesting();
     check(Camera::parse(text, &error) && Camera::enabled() && Camera::speed() == 5, "camera.txt round-trips");
+    petari_camera_take_input(&in);
+    check(in.speed == 5 && in.pitchSpeed == 5, "desktop camera speed still sets both axes");
+    Camera::setStickResponse(1, 4, 0.15f);
+    Camera::stick(0.10f, -0.10f);
+    petari_camera_take_input(&in);
+    check(in.speed == 1 && in.pitchSpeed == 4 && in.stickX == 0.0f && in.stickY == 0.0f, "independent speeds and radial dead zone");
+    Camera::stick(0.0f, -0.575f);
+    petari_camera_take_input(&in);
+    check(std::fabs(in.stickY + 0.5f) < 0.001f, "stick response scales remaining travel");
+    Camera::setStickResponse(7, 0, 0.0f);
+    Camera::stick(0.0f, 0.0f);
+    petari_camera_take_input(&in);
+    check(in.speed == 5 && in.pitchSpeed == 1 && in.stickX == 0.0f && in.stickY == 0.0f, "speed bounds and neutral at zero dead zone");
+    Camera::setSpeed(5);
     // On: right stick, middle drag, wheel, Q/E, Z/X and C reach the camera.
     In::padAxisEvent(In::PadAxis::RightX, 1.0f);
     In::padAxisEvent(In::PadAxis::RightY, -0.1f);

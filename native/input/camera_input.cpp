@@ -4,6 +4,7 @@
 #include "petari/camera_settings.hpp"
 #include "petari/camera_input.h"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cmath>
@@ -17,7 +18,8 @@
 namespace PetariNative::CameraSettings {
 namespace {
 std::atomic<bool> gEnabled{false};
-std::atomic<int> gSpeed{3};
+std::atomic<int> gSpeed{3}, gPitchSpeed{3};
+std::atomic<float> gDeadZone{0.2f};
 std::atomic<bool> gInvertX{false};
 std::atomic<bool> gInvertY{false};
 std::atomic<int> gScrollMode{0};
@@ -146,7 +148,12 @@ void setEnabled(bool on) {
     if (!on) resetInput();
 }
 int speed() { return gSpeed.load(std::memory_order_relaxed); }
-void setSpeed(int value) { gSpeed.store(value < 1 ? 1 : value > 5 ? 5 : value, std::memory_order_relaxed); }
+void setStickResponse(int speedX, int speedY, float deadZone) {
+    gSpeed.store(std::clamp(speedX, 1, 5), std::memory_order_relaxed);
+    gPitchSpeed.store(std::clamp(speedY, 1, 5), std::memory_order_relaxed);
+    gDeadZone.store(std::isfinite(deadZone) ? std::clamp(deadZone, 0.0f, 0.5f) : 0.15f, std::memory_order_relaxed);
+}
+void setSpeed(int value) { setStickResponse(value, value, 0.2f); }
 bool invertX() { return gInvertX.load(std::memory_order_relaxed); }
 void setInvertX(bool on) { gInvertX.store(on, std::memory_order_relaxed); }
 bool invertY() { return gInvertY.load(std::memory_order_relaxed); }
@@ -156,12 +163,12 @@ void setInvertY(bool on) { gInvertY.store(on, std::memory_order_relaxed); }
 
 void stick(float x, float y) {
     // Radial dead zone, rescaled so the response starts at zero.
-    constexpr float kDead = 0.2f;
+    const float dead = gDeadZone.load(std::memory_order_relaxed);
     const float length = std::sqrt(x * x + y * y);
-    if (length < kDead) {
+    if (!std::isfinite(length) || length <= dead) {
         x = y = 0.0f;
     } else {
-        const float scale = (std::fmin(length, 1.0f) - kDead) / (1.0f - kDead) / length;
+        const float scale = (std::fmin(length, 1.0f) - dead) / (1.0f - dead) / length;
         x *= scale;
         y *= scale;
     }
@@ -264,7 +271,7 @@ void resetForTesting() {
         gFile.clear();
     }
     gEnabled.store(false);
-    gSpeed.store(3);
+    setSpeed(3);
     gInvertX.store(false);
     gInvertY.store(false);
     gScrollMode.store(0);
@@ -292,6 +299,7 @@ extern "C" void petari_camera_take_input(PetariCameraInput* out) {
     out->zoomHold = static_cast<float>(S::gZoomHold.load(std::memory_order_relaxed));
     out->recenter = S::gRecenter.exchange(false, std::memory_order_relaxed) ? 1 : 0;
     out->speed = S::speed();
+    out->pitchSpeed = S::gPitchSpeed.load(std::memory_order_relaxed);
     out->invertX = S::invertX() ? 1 : 0;
     out->invertY = S::invertY() ? 1 : 0;
 }

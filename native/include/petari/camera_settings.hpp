@@ -19,7 +19,8 @@ bool parse(const std::string& text, std::string* error);
 bool enabled();  // any thread
 void setEnabled(bool on);
 int speed();  // 1..5, default 3
-void setSpeed(int value);
+void setSpeed(int value);  // sets both axes
+void setStickResponse(int speedX, int speedY, float deadZone);  // GalaxyPad, radial dead zone 0..0.5
 bool invertX();
 void setInvertX(bool on);
 bool invertY();

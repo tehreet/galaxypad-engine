@@ -19,7 +19,8 @@ typedef struct PetariCameraInput {
     float zoomSteps;  /* wheel notches and Z/X presses since the last call (+ = out) */
     float zoomHold;   /* -1/0/+1 while Z/X are held (+ = out) */
     int recenter;     /* C pressed since the last call */
-    int speed;        /* 1..5 */
+    int speed;        /* yaw, 1..5 */
+    int pitchSpeed;   /* 1..5 */
     int invertX;
     int invertY;
 } PetariCameraInput;
