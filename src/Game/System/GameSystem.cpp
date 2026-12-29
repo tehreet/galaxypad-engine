@@ -38,6 +38,21 @@
 #ifdef PETARI_NATIVE
 #include <JSystem/JKernel/JKRSolidHeap.hpp>
 #include <petari/app.hpp>
+#include <petari/gameplay_options.hpp>
+#include <chrono>
+#include "Game/Scene/GameScene.hpp"
+#include "Game/Scene/SceneObjHolder.hpp"
+#include "Game/Screen/GameSceneLayoutHolder.hpp"
+#include "Game/Screen/MoviePlayingSequence.hpp"
+#include "Game/Screen/YesNoController.hpp"
+#include "Game/Screen/YesNoLayout.hpp"
+#include "Game/System/WPad.hpp"
+#include "Game/System/WPadButton.hpp"
+#include "Game/System/WPadHolder.hpp"
+#include "Game/Util/DemoUtil.hpp"
+#include "Game/Util/GamePadUtil.hpp"
+#include "Game/Util/SceneUtil.hpp"
+#include "Game/Util/ScreenUtil.hpp"
 #include "Game/System/SmoothMotion.hpp"
 // native/platform/gx_sync (GXSync::waitTokensDelivered)
 extern "C" void petari_gx_sync_wait_tokens_delivered(void);
@@ -319,7 +334,52 @@ bool GameSystem::isPreparedReset() const {
     return isSystemWaitForReboot(this) || isSystemNormal(this) || mStationedArchiveLoader->isPreparedReset();
 }
 
+#ifdef PETARI_NATIVE
+// Adapted from MacioGalaxy 60662da6, CutsceneSkip.cpp (CC0).
+// Never synthesize a confirm or accelerate a conversation or save prompt.
+namespace {
+    enum class SkipMode { None, Direct, FastForward };
+    SkipMode currentSkipMode(GameSystemSceneController* controller) {
+        if (!controller || !controller->mScene || controller->isExistRequest() ||
+            !controller->isSceneInitializeState(SceneInitializeState_End) || !MR::isEqualSceneName("Game") ||
+            GameSequenceFunction::isActiveSaveDataHandleSequence()) return SkipMode::None;
+        auto* scene = static_cast<GameScene*>(controller->mScene);
+        if (scene->isSkipBlockedByMenu() || MR::isSystemTalking() || MR::isNormalTalking()) return SkipMode::None;
+        if (MR::isExistSceneObj(SceneObj_GameSceneLayoutHolder)) {
+            auto* prompt = MR::getGameSceneLayoutHolder()->mYesNoLayout;
+            if (prompt && prompt->mController && prompt->mController->_C) return SkipMode::None;
+        }
+        if (MR::isMoviePlayingOnSequence() || MR::isActiveMoviePlayer() ||
+            scene->isExecScenarioOpeningCamera() || scene->isExecScenarioStarter()) return SkipMode::Direct;
+        if (MR::isExistSceneObj(SceneObj_DemoDirector) && MR::isDemoActive()) return SkipMode::FastForward;
+        return SkipMode::None;
+    }
+}
+#endif
+
 void GameSystem::frameLoop() {
+#ifdef PETARI_NATIVE
+    auto advanceCutscene = [this]() {
+        using namespace PetariNative::Gameplay;
+        const auto mode = skipEnabled() && isNerve(GET_NERVE(GameSystem, GameSystemNormal)) &&
+                          !mHomeButtonLayout->isActive() && !GameSystemFunction::isOccurredSystemWarning()
+                              ? currentSkipMode(mSceneController) : SkipMode::None;
+        updateSkip(mode != SkipMode::None, mode != SkipMode::None && MR::testCorePadButtonA(WPAD_CHAN0));
+        if (mode != SkipMode::FastForward || !skipping()) return;
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(8);
+        for (int step = 0; step < 11 && std::chrono::steady_clock::now() < deadline; ++step) {
+            for (s32 channel = 0; channel < WPAD_MAX_CONTROLLERS; ++channel) {
+                auto* pad = MR::getWPad(channel);
+                if (pad && pad->mButton) pad->mButton->clearSkipEdges();
+            }
+            updateSceneController();
+            calcAnim();
+            const auto next = currentSkipMode(mSceneController);
+            if (next == SkipMode::None) updateSkip(false, false);
+            if (next != SkipMode::FastForward) break;
+        }
+    };
+#endif
 #ifdef PETARI_NATIVE
     // PETARI_LOW_LATENCY=1: run this frame's update and animation before drawing,
     // so the frame shows the input it just read. The Wii order (draw the previous
@@ -337,6 +397,7 @@ void GameSystem::frameLoop() {
         MainLoopFramework::sManager->beginRender();
         update();
         calcAnim();
+        advanceCutscene();
         mObjHolder->captureIfAllowForScreenPreserver();
         if (SmoothMotion::beginBetween()) {
             draw();
@@ -357,6 +418,9 @@ void GameSystem::frameLoop() {
     MainLoopFramework::sManager->endRender();
     update();
     calcAnim();
+#ifdef PETARI_NATIVE
+    advanceCutscene();
+#endif
     mObjHolder->captureIfAllowForScreenPreserver();
     }
 #ifdef PETARI_NATIVE

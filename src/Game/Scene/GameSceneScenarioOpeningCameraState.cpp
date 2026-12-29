@@ -1,3 +1,6 @@
+#ifdef PETARI_NATIVE
+#include <petari/gameplay_options.hpp>
+#endif
 #include "Game/Scene/GameSceneScenarioOpeningCameraState.hpp"
 #include "Game/AudioLib/AudSystem.hpp"
 #include "Game/AudioLib/AudWrap.hpp"
@@ -98,5 +101,8 @@ bool GameSceneScenarioOpeningCameraState::trySkipTrigger() const {
         return false;
     }
 
+#ifdef PETARI_NATIVE
+    if (PetariNative::Gameplay::skipping()) return true;
+#endif
     return !MR::isAlreadyVisitedCurrentStageAndScenario() ? false : MR::testSystemPadTriggerDecide();
 }

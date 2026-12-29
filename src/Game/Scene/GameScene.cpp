@@ -290,6 +290,12 @@ bool GameScene::isExecScenarioStarter() const {
     return isNerve(GET_NERVE(GameScene, GameSceneScenarioStarter));
 }
 
+#ifdef PETARI_NATIVE
+bool GameScene::isSkipBlockedByMenu() const {
+    return isNerve(GET_NERVE(GameScene, GameSceneGalaxyMap)) || isNerve(GET_NERVE(GameScene, GameScenePauseMenu));
+}
+#endif
+
 bool GameScene::isExecStageClearDemo() const {
     return isNerve(GET_NERVE(GameScene, GameScenePowerStarGet)) || isNerve(GET_NERVE(GameScene, GameSceneGrandStarGet));
 }

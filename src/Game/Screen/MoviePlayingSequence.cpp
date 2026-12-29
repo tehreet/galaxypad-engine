@@ -1,3 +1,6 @@
+#ifdef PETARI_NATIVE
+#include <petari/gameplay_options.hpp>
+#endif
 #include "Game/Screen/MoviePlayingSequence.hpp"
 #include "Game/Demo/DemoPadRumbler.hpp"
 #include "Game/LiveActor/Nerve.hpp"
@@ -371,6 +374,14 @@ bool MoviePlayingSequence::trySkip() {
         return false;
     }
 
+#ifdef PETARI_NATIVE
+    if (PetariNative::Gameplay::skipping()) {
+        MR::stopMoviePlayer();
+        MR::forceCloseWipeFade();
+        setNerve(GET_NERVE(MoviePlayingSequence, HostTypeEndWait));
+        return true;
+    }
+#endif
     if (!MR::isEqualStringCase(mInfo->mMovieName, "/MovieData/FinalBattle.thp")) {
         return false;
     }

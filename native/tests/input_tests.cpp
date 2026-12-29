@@ -15,6 +15,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include <petari/gameplay_options.hpp>
 #include <atomic>
 #include <cmath>
 #include <cstdio>
@@ -1981,6 +1982,24 @@ void testMods() {
           "remaps follow controls.txt");
     In::keyEvent(In::Key::G, false, false);
     In::mouseButtonEvent(In::MouseButton::Middle, false);
+
+    namespace Gameplay = PetariNative::Gameplay;
+    Gameplay::configure(true, true);
+    for (int i = 0; i < 89; ++i) Gameplay::updateSkip(true, true);
+    check(!Gameplay::skipping(), "short hold does not skip");
+    Gameplay::updateSkip(true, true);
+    check(Gameplay::skipping(), "90 held frames skip");
+    Gameplay::updateSkip(false, true);
+    check(!Gameplay::skipping(), "choice or gameplay cancels skip");
+    for (int i = 0; i < 91; ++i) Gameplay::updateSkip(true, true);
+    Gameplay::updateSkip(true, false);
+    check(!Gameplay::skipping(), "release cancels skip");
+    Gameplay::configure(false, false);
+    for (int i = 0; i < 100; ++i) Gameplay::updateSkip(true, true);
+    check(!Gameplay::skipping(), "skip disabled");
+    check(Gameplay::loadedLives(true, 1) == 1 && Gameplay::loadedLives(true, 99) == 99 &&
+          Gameplay::loadedLives(true, 0) == 4 && Gameplay::loadedLives(true, 100) == 4 &&
+          Gameplay::loadedLives(false, 42) == 4, "restore valid saved lives only");
 
     // Settings: off by default; presses while off are dropped, not queued.
     Mods::resetForTesting();

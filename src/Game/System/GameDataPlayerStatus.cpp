@@ -1,3 +1,6 @@
+#ifdef PETARI_NATIVE
+#include <petari/gameplay_options.hpp>
+#endif
 #include "Game/System/GameDataPlayerStatus.hpp"
 #include "Game/Util/MathUtil.hpp"
 #include <JSystem/JSupport/JSUMemoryInputStream.hpp>
@@ -42,7 +45,11 @@ s32 GameDataPlayerStatus::deserialize(const u8* pBuffer, u32 size) {
         stream.read(&mPlayerLeftSupply, sizeof(mPlayerLeftSupply));
     }
 
+#ifdef PETARI_NATIVE
+    mPlayerLeft = PetariNative::Gameplay::loadedLives(PetariNative::Gameplay::persistentLives(), mPlayerLeftSupply);
+#else
     mPlayerLeft = 4;
+#endif
 
     return 0;
 }

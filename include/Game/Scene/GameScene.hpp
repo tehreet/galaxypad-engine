@@ -29,6 +29,9 @@ public:
     bool isExecScenarioOpeningCamera() const;
     bool isExecScenarioStarter() const;
     bool isExecStageClearDemo() const;
+#ifdef PETARI_NATIVE
+    bool isSkipBlockedByMenu() const;
+#endif
     void exeScenarioOpeningCamera();
     void exeScenarioStarter();
     void exeSceneAction();

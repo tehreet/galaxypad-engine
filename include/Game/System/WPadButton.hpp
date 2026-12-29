@@ -122,6 +122,9 @@ public:
     /// @return `true` if any button was just pressed or released, `false` otherwise.
     bool isChangeAnyState() const;
 
+#ifdef PETARI_NATIVE
+    void clearSkipEdges() { mTrigger = mRelease = mRepeat = 0; }
+#endif
 private:
     /// @brief The pointer to the state of the owning Wii Remote.
     /* 0x00 */ const WPad* mPad;

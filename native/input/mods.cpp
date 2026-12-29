@@ -1,4 +1,5 @@
 #include "petari/mods.hpp"
+#include "petari/gameplay_options.hpp"
 
 #include <atomic>
 #include <cstdlib>
@@ -9,6 +10,19 @@
 
 #include "petari/host_allocation.hpp"
 #include "petari/input.hpp"
+
+namespace PetariNative::Gameplay {
+    static std::atomic<bool> skip{false}, lives{false};
+    static SkipHold hold; // accessed only on the game thread
+    void configure(bool allowSkip, bool restoreLives) {
+        skip.store(allowSkip);
+        lives.store(restoreLives);
+    }
+    bool persistentLives() { return lives.load(); }
+    bool skipEnabled() { return skip.load(); }
+    bool skipping() { return skipEnabled() && hold.active(); }
+    void updateSkip(bool eligible, bool held) { hold.update(skipEnabled() && eligible, held); }
+}
 
 namespace PetariNative::Mods {
 namespace {

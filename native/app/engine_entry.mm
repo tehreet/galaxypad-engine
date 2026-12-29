@@ -20,6 +20,7 @@
 
 #import <UIKit/UIKit.h>
 
+#include <petari/gameplay_options.hpp>
 #include <atomic>
 #include <cstdint>
 #include <cstdio>
@@ -202,7 +203,8 @@ extern "C" __attribute__((visibility("default"))) void galaxypad_engine_pause(in
     }
 }
 
-extern "C" __attribute__((visibility("default"))) void galaxypad_engine_gameplay_options(int collect, int instant) {
+extern "C" __attribute__((visibility("default"))) void galaxypad_engine_gameplay_options(int collect, int instant, int skip, int lives) {
+    PetariNative::Gameplay::configure(skip != 0, lives != 0);
     PetariNative::Mods::setGameplayOptions(collect != 0, instant != 0);
 }
 

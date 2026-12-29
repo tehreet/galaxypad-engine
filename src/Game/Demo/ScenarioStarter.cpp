@@ -1,3 +1,6 @@
+#ifdef PETARI_NATIVE
+#include <petari/gameplay_options.hpp>
+#endif
 #include "Game/Demo/ScenarioStarter.hpp"
 #include "Game/LiveActor/Nerve.hpp"
 #include "Game/MapObj/SpinDriverCamera.hpp"
@@ -326,6 +329,9 @@ bool ScenarioStarter::receiveOtherMsg(u32 msg, HitSensor* pSender, HitSensor* pR
 }
 
 bool ScenarioStarter::trySkipTrigger() const {
+#ifdef PETARI_NATIVE
+    if (PetariNative::Gameplay::skipping() && MR::isGreaterStep(this, 10) && MR::isLessStep(this, _F8)) return true;
+#endif
     bool result;
     if (!MR::isAlreadyVisitedCurrentStageAndScenario()) {
         result = false;
