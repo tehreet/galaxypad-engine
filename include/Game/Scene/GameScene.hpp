@@ -31,6 +31,7 @@ public:
     bool isExecStageClearDemo() const;
 #ifdef PETARI_NATIVE
     bool isSkipBlockedByMenu() const;
+    bool isPowerStarPresentation() const;
 #endif
     void exeScenarioOpeningCamera();
     void exeScenarioStarter();

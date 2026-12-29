@@ -1,4 +1,7 @@
 #include "Game/Scene/LogoScene.hpp"
+#ifdef PETARI_NATIVE
+#include <petari/extra_options.hpp>
+#endif
 #include "Game/LiveActor/Nerve.hpp"
 #include "Game/Scene/SceneFunction.hpp"
 #include "Game/Scene/SceneObjHolder.hpp"
@@ -146,6 +149,14 @@ void LogoScene::exeCensorshipFadeout() {
 }
 
 void LogoScene::exeStrapFadein() {
+#ifdef PETARI_NATIVE
+    // Leave the fader blank and the strap layout hidden. Keep the original
+    // archive readiness check, save-data preload, and end-scene notification.
+    if (MR::isFirstStep(this) && PetariNative::Extra::skipLogos()) {
+        setNerve(GET_NERVE_ANON(LogoSceneWaitReadDoneSystemArchive));
+        return;
+    }
+#endif
     if (MR::isFirstStep(this)) {
         MR::startAnim(mStrapLayout, "Strap", 0);
         MR::setAnimFrameAndStop(mStrapLayout, 0.0f, 0);

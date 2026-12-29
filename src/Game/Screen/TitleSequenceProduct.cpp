@@ -13,6 +13,7 @@
 #ifdef PETARI_NATIVE
 // Progress telemetry and the automated smoke run (native/app); observation only.
 #include <petari/milestone.hpp>
+#include <petari/extra_options.hpp>
 #define TITLE_SEQUENCE_MILESTONE(name) petari_milestone(name)
 // Tells the keyboard layer the A+B prompt is up, so Return can press both.
 #include <petari/input.hpp>
@@ -102,6 +103,14 @@ void TitleSequenceProduct::exeLogoFadein() {
         mLogoLayout->appear();
         MR::startAnim(mLogoLayout, "Appear", 0);
         MR::unlockStageBGM();
+#ifdef PETARI_NATIVE
+        // Skip only the entrance animation. Keep BGM setup and the A+B prompt.
+        if (PetariNative::Extra::skipLogos()) {
+            MR::setAnimFrameAndStopAtEnd(mLogoLayout, 0);
+            setNerve(GET_NERVE_ANON(TitleSequenceProductLogoWait));
+            return;
+        }
+#endif
     }
 
     if (MR::isAnimStopped(mLogoLayout, 0)) {
@@ -121,6 +130,12 @@ void TitleSequenceProduct::exeLogoWait() {
         MR::emitEffect(mLogoLayout, "TitleLogoLightG");
     }
 
+#ifdef PETARI_NATIVE
+    if (MR::isFirstStep(this) && PetariNative::Extra::skipLogos()) {
+        setNerve(GET_NERVE_ANON(TitleSequenceProductLogoDisplay));
+        return;
+    }
+#endif
     if (MR::isStep(this, ::sPressABAppearFrame)) {
         setNerve(GET_NERVE_ANON(TitleSequenceProductLogoDisplay));
     }

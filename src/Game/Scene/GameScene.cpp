@@ -50,6 +50,7 @@ extern "C" void petari_os_preemption_point(void);
 #include "Game/System/GalaxyMoveArgument.hpp"
 #include "Game/System/GameSequenceFunction.hpp"
 #include <petari/player_launch.hpp>
+#include "Game/Util/LayoutUtil.hpp"
 #include <petari/pointer_walk.hpp>
 #include "Game/Util/GamePadUtil.hpp"
 // StorySequenceExecutor.cpp
@@ -308,6 +309,12 @@ bool GameScene::isExecScenarioStarter() const {
 }
 
 #ifdef PETARI_NATIVE
+bool GameScene::isPowerStarPresentation() const {
+    // The sequence is alive from its first presentation step to the stage
+    // change request. Grand Stars and the ending have separate timing.
+    return isNerve(GET_NERVE(GameScene, GameScenePowerStarGet)) && mStageClearSeq && !MR::isDead(mStageClearSeq);
+}
+
 bool GameScene::isSkipBlockedByMenu() const {
     return isNerve(GET_NERVE(GameScene, GameSceneGalaxyMap)) || isNerve(GET_NERVE(GameScene, GameScenePauseMenu));
 }

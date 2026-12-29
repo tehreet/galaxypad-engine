@@ -39,6 +39,7 @@
 #include <JSystem/JKernel/JKRSolidHeap.hpp>
 #include <petari/app.hpp>
 #include <petari/gameplay_options.hpp>
+#include <petari/extra_options.hpp>
 #include <chrono>
 #include "Game/Scene/GameScene.hpp"
 #include "Game/Scene/SceneObjHolder.hpp"
@@ -338,7 +339,7 @@ bool GameSystem::isPreparedReset() const {
 // Adapted from MacioGalaxy 60662da6, CutsceneSkip.cpp (CC0).
 // Never synthesize a confirm or accelerate a conversation or save prompt.
 namespace {
-    enum class SkipMode { None, Direct, FastForward };
+    enum class SkipMode { None, Direct, FastForward, PowerStar };
     SkipMode currentSkipMode(GameSystemSceneController* controller) {
         if (!controller || !controller->mScene || controller->isExistRequest() ||
             !controller->isSceneInitializeState(SceneInitializeState_End) || !MR::isEqualSceneName("Game") ||
@@ -351,6 +352,7 @@ namespace {
         }
         if (MR::isMoviePlayingOnSequence() || MR::isActiveMoviePlayer() ||
             scene->isExecScenarioOpeningCamera() || scene->isExecScenarioStarter()) return SkipMode::Direct;
+        if (PetariNative::Extra::fastStars() && scene->isPowerStarPresentation()) return SkipMode::PowerStar;
         if (MR::isExistSceneObj(SceneObj_DemoDirector) && MR::isDemoActive()) return SkipMode::FastForward;
         return SkipMode::None;
     }
@@ -361,13 +363,17 @@ void GameSystem::frameLoop() {
 #ifdef PETARI_NATIVE
     auto advanceCutscene = [this]() {
         using namespace PetariNative::Gameplay;
-        const auto mode = skipEnabled() && isNerve(GET_NERVE(GameSystem, GameSystemNormal)) &&
+        const auto mode = (skipEnabled() || PetariNative::Extra::fastStars()) && isNerve(GET_NERVE(GameSystem, GameSystemNormal)) &&
                           !mHomeButtonLayout->isActive() && !GameSystemFunction::isOccurredSystemWarning()
                               ? currentSkipMode(mSceneController) : SkipMode::None;
-        updateSkip(mode != SkipMode::None, mode != SkipMode::None && MR::testCorePadButtonA(WPAD_CHAN0));
-        if (mode != SkipMode::FastForward || !skipping()) return;
+        const bool manual = skipEnabled() && (mode == SkipMode::Direct || mode == SkipMode::FastForward);
+        updateSkip(manual, manual && MR::testCorePadButtonA(WPAD_CHAN0));
+        if (mode != SkipMode::PowerStar && (mode != SkipMode::FastForward || !skipping())) return;
+        // Run every movement and animation step, including rewards and wipes.
+        // Stop as soon as the presentation ends, before entering a new scene.
+        const int extraSteps = mode == SkipMode::PowerStar ? 3 : 11;
         const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(8);
-        for (int step = 0; step < 11 && std::chrono::steady_clock::now() < deadline; ++step) {
+        for (int step = 0; step < extraSteps && std::chrono::steady_clock::now() < deadline; ++step) {
             for (s32 channel = 0; channel < WPAD_MAX_CONTROLLERS; ++channel) {
                 auto* pad = MR::getWPad(channel);
                 if (pad && pad->mButton) pad->mButton->clearSkipEdges();
@@ -376,7 +382,7 @@ void GameSystem::frameLoop() {
             calcAnim();
             const auto next = currentSkipMode(mSceneController);
             if (next == SkipMode::None) updateSkip(false, false);
-            if (next != SkipMode::FastForward) break;
+            if (next != mode) break;
         }
     };
 #endif
