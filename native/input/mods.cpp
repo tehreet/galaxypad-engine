@@ -23,6 +23,7 @@ constexpr Input::Action kActions[kCount] = {Input::Action::ModCollectStarBits, I
 
 constexpr Mod kStarBitActions[] = {Mod::CollectStarBits, Mod::ShootEnemy};
 
+std::atomic<bool> gAutoCollect{false}, gInstantDialogue{false};
 std::atomic<bool> gEnabled[kCount];
 std::mutex gFileMutex;
 std::filesystem::path gFile;
@@ -177,7 +178,16 @@ bool save(std::string* error) {
     return true;
 }
 
+void setGameplayOptions(bool collect, bool instant) {
+    gAutoCollect.store(collect, std::memory_order_relaxed);
+    gInstantDialogue.store(instant, std::memory_order_relaxed);
+}
+
+bool autoCollect() { return gAutoCollect.load(std::memory_order_relaxed); }
+bool instantDialogue() { return gInstantDialogue.load(std::memory_order_relaxed); }
+
 void resetForTesting() {
+    setGameplayOptions(false, false);
     for (auto& value : gEnabled) value.store(false, std::memory_order_relaxed);
     std::lock_guard<std::mutex> lock(gFileMutex);
     gFile.clear();

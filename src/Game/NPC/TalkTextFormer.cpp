@@ -5,6 +5,9 @@
 #include "Game/Util/LayoutUtil.hpp"
 #include "Game/Util/MessageUtil.hpp"
 #include <nw4r/lyt/textBox.h>
+#ifdef PETARI_NATIVE
+#include <petari/mods.hpp>
+#endif
 
 void TalkTextFormer_FORCE_MATCH_SDATA2() {
     (void)1.0f;
@@ -38,6 +41,13 @@ namespace MR {
                 rate = 0.75f;
             }
 
+#ifdef PETARI_NATIVE
+            // Reveal all letters on frame one. Keep the normal processor active
+            // so authored wait tags still delay subsequent text and completion.
+            if ((mode == 0 || mode == 1) && PetariNative::Mods::instantDialogue()) {
+                pProcessor->initAlpha(1.0f, 0.0f, -1, 0);
+            } else
+#endif
             switch (mode) {
             case 2:
                 pProcessor->initAlpha(0.0f, 0.0f, 0, 0);

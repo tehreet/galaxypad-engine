@@ -333,14 +333,14 @@ namespace {
     }
 }  // namespace
 
-// StarPiece::tryGotJudge: every on-screen Star Bit counts as pointed at while
-// the collect mod's button was just pressed.
+// Keep normal pickup delays and visibility checks for both collection modes.
 bool petariModCollects(StarPiece* pPiece) {
-    if (sModCollectFrames <= 0 || MR::isClipped(pPiece) || MR::isHiddenModel(pPiece) ||
+    const bool manual = sModCollectFrames > 0;
+    if ((!manual && !(PetariNative::Mods::autoCollect() && isPointerUsable())) || MR::isClipped(pPiece) || MR::isHiddenModel(pPiece) ||
         MR::isJudgedToClipFrustum(pPiece->mPosition, 28.0f)) {
         return false;
     }
-    sModCollected++;
+    if (manual) sModCollected++;
     return true;
 }
 

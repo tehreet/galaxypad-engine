@@ -31,6 +31,11 @@ void setStarBitEnabled(int action, bool on);
 void pressStarBit(int action);
 void clearStarBitPresses();
 
+// Persistent preferences are owned by the iOS host, independent of button bindings.
+void setGameplayOptions(bool collect, bool instant);
+bool autoCollect();
+bool instantDialogue();
+
 // Reads mods.txt (a missing file leaves every mod off), then PETARI_MODS.
 // Unknown names or values are an error; nothing changes on error.
 bool load(const std::filesystem::path& file, std::string* error);

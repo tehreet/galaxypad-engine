@@ -202,6 +202,10 @@ extern "C" __attribute__((visibility("default"))) void galaxypad_engine_pause(in
     }
 }
 
+extern "C" __attribute__((visibility("default"))) void galaxypad_engine_gameplay_options(int collect, int instant) {
+    PetariNative::Mods::setGameplayOptions(collect != 0, instant != 0);
+}
+
 // GalaxyPad owns the saved preferences. Input is edge-triggered on the UI
 // thread, with normal targeting and collection checks left to the game.
 extern "C" __attribute__((visibility("default"))) void galaxypad_engine_star_bit_enabled(int action, int enabled) {

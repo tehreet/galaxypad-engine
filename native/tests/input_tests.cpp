@@ -1984,6 +1984,14 @@ void testMods() {
 
     // Settings: off by default; presses while off are dropped, not queued.
     Mods::resetForTesting();
+    check(!Mods::autoCollect() && !Mods::instantDialogue(), "gameplay options default off");
+    Mods::setGameplayOptions(true, false);
+    check(Mods::autoCollect() && !Mods::instantDialogue(), "auto collection independent of text");
+    Mods::setGameplayOptions(false, true);
+    check(!Mods::autoCollect() && Mods::instantDialogue(), "instant text independent of collection");
+    Mods::setGameplayOptions(true, true);
+    check(Mods::autoCollect() && Mods::instantDialogue() && !petari_mod_take_press(0), "options do not inject button presses");
+    Mods::resetForTesting();
     check(!Mods::enabled(Mods::Mod::CollectStarBits) && !Mods::enabled(Mods::Mod::ShootEnemy), "every mod off by default");
     In::injectActionPress(In::Action::ModCollectStarBits);
     check(!petari_mod_take_press(0), "no press while the mod is off");
