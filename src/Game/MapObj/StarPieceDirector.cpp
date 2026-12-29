@@ -1,3 +1,6 @@
+#ifdef PETARI_NATIVE
+#include <petari/extra_options.hpp>
+#endif
 #include "Game/MapObj/StarPieceDirector.hpp"
 #include "Game/LiveActor/HitSensor.hpp"
 #include "Game/LiveActor/Nerve.hpp"
@@ -12,6 +15,15 @@
 #include <petari/mods.hpp>
 #include <revolution/os.h>
 #endif
+
+static inline bool hasShootingAmmo() {
+#ifdef PETARI_NATIVE
+    if (PetariNative::Extra::unlimitedBits()) {
+        return true;
+    }
+#endif
+    return MR::getStarPieceNum() > 0;
+}
 
 void StarPieceDirector_FORCE_MATCH_SDATA2() {
     (void)0.0f;
@@ -307,7 +319,7 @@ namespace {
             OSReport("[mods] shoot: not allowed now\n");
             return;
         }
-        if (MR::getStarPieceNum() <= 0) {
+        if (!hasShootingAmmo()) {
             MR::startCSSound("CS_NO_SPIECE", "SE_SY_CS_NO_PIECE", WPAD_CHAN0);  // as StarPieceShooter::tryShoot
             OSReport("[mods] shoot: no star bits\n");
             return;
@@ -610,14 +622,14 @@ bool StarPieceShooter::shoot() {
 }
 
 bool StarPieceShooter::tryShoot() {
-    if (!((!StarPointerFunction::isOnScreenEdge(_A0) || MR::isStarPointerInScreen(_A0)) && MR::isStarPointerValid(_A0) && MR::getStarPieceNum() > 0 &&
+    if (!((!StarPointerFunction::isOnScreenEdge(_A0) || MR::isStarPointerInScreen(_A0)) && MR::isStarPointerValid(_A0) && hasShootingAmmo() &&
           MR::isEnableStarPointerShootStarPiece(_A0) && (_A0 != 0 || !MR::isStarPointer1PInvalid2PValidMode()))) {
         _90 = nullptr;
         _94 = 999999.9f;
         _A4 = -1;
         MR::deleteEffect(this, "Charge");
 
-        if ((MR::getStarPieceNum() <= 0) && MR::isStarPointerInScreen(_A0) && MR::isStarPointerValid(_A0) && MR::testCorePadTriggerB(_A0) &&
+        if (!hasShootingAmmo() && MR::isStarPointerInScreen(_A0) && MR::isStarPointerValid(_A0) && MR::testCorePadTriggerB(_A0) &&
             (MR::isEnableStarPointerShootStarPiece(_A0) || MR::isStarPointerModeStarPieceTarget())) {
             MR::startCSSound("CS_NO_SPIECE", "SE_SY_CS_NO_PIECE", _A0);
         }

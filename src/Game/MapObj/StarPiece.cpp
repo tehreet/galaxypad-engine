@@ -1,3 +1,6 @@
+#ifdef PETARI_NATIVE
+#include <petari/extra_options.hpp>
+#endif
 #include "Game/MapObj/StarPiece.hpp"
 #include "Game/LiveActor/HitSensor.hpp"
 #include "Game/LiveActor/Nerve.hpp"
@@ -857,6 +860,12 @@ bool StarPiece::throwToTargetCore(const TVec3f& rVec1, const TVec3f& rVec2, cons
         setNerve(GET_NERVE(StarPiece, HostTypeNrvThrowNoFall));
     }
 
+#ifdef PETARI_NATIVE
+    // Only shots use this path. Gifts and story payments still debit the real balance.
+    if (PetariNative::Extra::unlimitedBits()) {
+        return true;
+    }
+#endif
     MR::addStarPiece(-1);
     return true;
 }

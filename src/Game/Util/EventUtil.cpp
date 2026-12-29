@@ -1,3 +1,6 @@
+#ifdef PETARI_NATIVE
+#include <petari/extra_options.hpp>
+#endif
 #include "Game/Map/RaceManager.hpp"
 #include "Game/NPC/EventDirector.hpp"
 #include "Game/Scene/SceneObjHolder.hpp"
@@ -75,6 +78,12 @@ namespace {
 
 namespace MR {
     s32 getPlayerLeft() {
+#ifdef PETARI_NATIVE
+        // Zero is a playable last life. Keep game-over checks false without writing a bonus life.
+        if (PetariNative::Extra::infiniteLives() && GameDataFunction::getPlayerLeft() == 0) {
+            return 1;
+        }
+#endif
         return GameDataFunction::getPlayerLeft();
     }
 
@@ -83,7 +92,13 @@ namespace MR {
     }
 
     void decPlayerLeft() {
+#ifdef PETARI_NATIVE
+        if (!PetariNative::Extra::infiniteLives()) {
+            GameDataFunction::addPlayerLeft(-1);
+        }
+#else
         GameDataFunction::addPlayerLeft(-1);
+#endif
         GameDataFunction::addMissPoint(1);
         GameDataFunction::incPlayerMissNum();
     }

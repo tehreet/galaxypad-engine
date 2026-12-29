@@ -1,3 +1,6 @@
+#ifdef PETARI_NATIVE
+#include <petari/extra_options.hpp>
+#endif
 #include "Game/Screen/PlayerMissLeft.hpp"
 #include "Game/LiveActor/Nerve.hpp"
 #include "Game/Screen/CountUpPaneRumbler.hpp"
@@ -55,7 +58,12 @@ void PlayerMissLeft::exeAppearWait() {
 void PlayerMissLeft::exeAppear() {
     if (MR::isFirstStep(this)) {
         MR::showLayout(this);
+#ifdef PETARI_NATIVE
+        const s32 lost = PetariNative::Extra::infiniteLives() ? 0 : 1;
+        MR::setTextBoxNumberRecursive(this, "CenterPlayerLeft", MR::getPlayerLeft() + lost);
+#else
         MR::setTextBoxNumberRecursive(this, "CenterPlayerLeft", MR::getPlayerLeft() + 1);
+#endif
         mLayoutAppearer->appear(TVec2f(0.0f, 0.0f));
         MR::startAnim(this, "Wait", 1);
 
