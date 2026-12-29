@@ -30,3 +30,10 @@ extern "C" __attribute__((visibility("default"))) NSArray<NSDictionary *> *galax
 extern "C" __attribute__((visibility("default"))) int galaxypad_engine_level_go(int galaxyIndex, int missionNumber) {
     return PetariNative::App::Levels::bridge.request(galaxyIndex, missionNumber);
 }
+
+// Zero queries availability. One queues the selected mission using the same
+// galaxy move as Level Select. It does not write save data or reset progress.
+extern "C" __attribute__((visibility("default"))) int galaxypad_engine_restart_mission(int execute) {
+    if (execute != 0 && execute != 1) return 0;
+    return PetariNative::App::Levels::bridge.restart(execute != 0);
+}

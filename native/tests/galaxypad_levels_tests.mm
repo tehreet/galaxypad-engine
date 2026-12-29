@@ -17,6 +17,7 @@ int main() {
         auto* catalog = galaxypad_engine_levels();
         assert(catalog.count > 2 && ![catalog[2][@"canGo"] boolValue]);
         assert(!galaxypad_engine_level_go(2, 1));
+        assert(!galaxypad_engine_restart_mission(1));
         Progress::FrameState frame;
         frame.inGame = true;
         frame.stage = "EggStarGalaxy";
@@ -46,5 +47,27 @@ int main() {
         bridge.publish(true, false, stars);
         assert(PlayerLaunch::warpPending.load() && !std::strcmp(PlayerLaunch::warpStage, "EggStarGalaxy"));
         assert(PlayerLaunch::warpScenario == 6 && !galaxypad_engine_level_go(2, 1));
+        PlayerLaunch::warpPending.store(false);
+        bridge.publish(true, true, stars);  // hub
+        assert(!galaxypad_engine_restart_mission(0) && !galaxypad_engine_restart_mission(1));
+        bridge.publish(true, true, stars, 2, 7);  // invalid mission
+        assert(!galaxypad_engine_restart_mission(1));
+        bridge.publish(false, true, stars, 2, 4);  // dialogue, saving or loading
+        assert(!galaxypad_engine_restart_mission(1));
+        bridge.publish(true, false, stars, 2, 4);
+        assert(!galaxypad_engine_restart_mission(2));
+        assert(galaxypad_engine_restart_mission(0) && galaxypad_engine_restart_mission(1));
+        assert(!galaxypad_engine_restart_mission(1) && !galaxypad_engine_level_go(2, 1));
+        bridge.publish(false, false, stars, 2, 4);  // unsafe before dispatch
+        assert(!PlayerLaunch::warpPending.load());
+        bridge.publish(true, false, stars, 2, 4);
+        assert(galaxypad_engine_restart_mission(1));
+        bridge.publish(true, false, stars, 2, 6);  // mission changed
+        assert(!PlayerLaunch::warpPending.load());
+        assert(galaxypad_engine_restart_mission(1));
+        bridge.publish(true, false, stars, 2, 6);
+        assert(PlayerLaunch::warpPending.load() && !std::strcmp(PlayerLaunch::warpStage, "EggStarGalaxy"));
+        assert(PlayerLaunch::warpScenario == 6 && bridge.read().stars == stars);
+        assert(Progress::clearedCount() == 1);
     }
 }

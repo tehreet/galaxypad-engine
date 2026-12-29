@@ -9,6 +9,8 @@
 #include "Game/Scene/SceneObjHolder.hpp"
 #include "Game/Scene/GameScene.hpp"
 #include "Game/System/GameDataFunction.hpp"
+#include "Game/System/GameSequenceFunction.hpp"
+#include "Game/Screen/MoviePlayingSequence.hpp"
 #include "Game/System/GameDataGalaxyStorage.hpp"
 #include "Game/System/GameDataHolder.hpp"
 #include "galaxypad_levels.hpp"
@@ -41,28 +43,36 @@ void observeLevels(const Progress::FrameState& state, const GameSystemSceneContr
     static const GameDataHolder* lastFile = nullptr;
     static unsigned long lastScene = 0;
     static int lastCount = -1;
+    static int activeGalaxy = -1;
+    static std::string lastStage;
     static std::vector<unsigned char> stars;
     const auto* file = state.inGame ? GameDataFunction::getCurrentGameDataHolder() : nullptr;
     const int total = file ? file->calcCurrentPowerStarNum() : -1;
-    const bool changed = file != lastFile || lastScene != state.sceneId || total != lastCount;
+    const bool changed = file != lastFile || lastScene != state.sceneId || total != lastCount || lastStage != state.stage;
     if (changed) {
         lastFile = file;
         lastScene = state.sceneId;
         lastCount = total;
+        lastStage = state.stage;
+        activeGalaxy = -1;
         stars.clear();
         if (file) {
             int count = 0;
             const auto* galaxies = LaunchStage::galaxies(&count);
             auto* storage = file->mAllGalaxyStorage;
             for (int i = 0; i < count; ++i) {
+                if (state.stage == galaxies[i].stage) activeGalaxy = i;
                 const int index = storage->findIndex(galaxies[i].stage);
                 stars.push_back(index < 0 ? 0 : storage->getGalaxyStorage(index)->mPowerStarOwnedFlags);
             }
         }
     }
     const bool ready = file && !state.paused && !state.dead && !state.demo && !controller->isExistRequest() &&
+                       !GameSequenceFunction::isActiveSaveDataHandleSequence() && !MR::isSystemTalking() &&
+                       !MR::isMoviePlayingOnSequence() && !MR::isOffPlayerControl() &&
                        file->hasGrandStar(1) && static_cast<const GameScene*>(controller->mScene)->isPermitToPauseMenu();
-    Levels::bridge.publish(ready, changed, stars);
+    // Use the selected star, not the host scenario where a hidden star lives.
+    Levels::bridge.publish(ready, changed, stars, activeGalaxy, state.scenario);
 }
 }  // namespace
 
