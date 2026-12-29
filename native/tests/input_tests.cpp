@@ -1992,6 +1992,23 @@ void testMods() {
     In::injectActionPress(In::Action::ModCollectStarBits);
     check(petari_mod_take_press(0) && !petari_mod_take_press(0), "a press while on fires once");
     check(!petari_mod_take_press(7) && !petari_mod_enabled(-1), "unknown mods do nothing");
+    Mods::pressStarBit(1);
+    Mods::setStarBitEnabled(1, true);
+    check(!petari_mod_take_press(1), "disabled host shot does not fire later");
+    Mods::pressStarBit(1);
+    check(!petari_mod_take_press(0) && petari_mod_take_press(1) && !petari_mod_take_press(1), "host shot fires once");
+    Mods::pressStarBit(0);
+    check(petari_mod_take_press(0) && !petari_mod_take_press(0), "host collect fires once");
+    Mods::pressStarBit(0);
+    Mods::pressStarBit(1);
+    Mods::setStarBitEnabled(0, false);
+    Mods::setStarBitEnabled(0, true);
+    check(!petari_mod_take_press(0) && petari_mod_take_press(1), "toggle clears only the selected action");
+    Mods::pressStarBit(1);
+    Mods::clearStarBitPresses();
+    Mods::setStarBitEnabled(2, true);
+    Mods::pressStarBit(-1);
+    check(!petari_mod_take_press(1) && !petari_mod_enabled(2), "pause clears presses and invalid IDs are ignored");
     check(Mods::parse("# comment\nShootEnemy=on\nCollectStarBits=off\n", &error) &&
               Mods::enabled(Mods::Mod::ShootEnemy) && !Mods::enabled(Mods::Mod::CollectStarBits),
           "mods.txt parses");

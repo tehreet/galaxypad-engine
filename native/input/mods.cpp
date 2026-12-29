@@ -3,6 +3,7 @@
 #include <atomic>
 #include <cstdlib>
 #include <fstream>
+#include <iterator>
 #include <mutex>
 #include <sstream>
 
@@ -19,6 +20,8 @@ constexpr const char* kDescriptions[kCount] = {"Collect visible Star Bits", "Fir
 // Input::Action::Count: the mod is a mode with no button of its own.
 constexpr Input::Action kActions[kCount] = {Input::Action::ModCollectStarBits, Input::Action::ModShootEnemy,
                                             Input::Action::Count, Input::Action::Count};
+
+constexpr Mod kStarBitActions[] = {Mod::CollectStarBits, Mod::ShootEnemy};
 
 std::atomic<bool> gEnabled[kCount];
 std::mutex gFileMutex;
@@ -72,6 +75,29 @@ bool enabled(Mod mod) {
 void setEnabled(Mod mod, bool on) {
     const int i = static_cast<int>(mod);
     if (i >= 0 && i < kCount) gEnabled[i].store(on, std::memory_order_relaxed);
+}
+
+void setStarBitEnabled(int action, bool on) {
+    if (action < 0 || action >= static_cast<int>(std::size(kStarBitActions)))
+        return;
+    const Mod mod = kStarBitActions[action];
+    if (enabled(mod) != on) {
+        Input::takeActionPresses(kActions[static_cast<int>(mod)]);
+        setEnabled(mod, on);
+    }
+}
+
+void pressStarBit(int action) {
+    if (action < 0 || action >= static_cast<int>(std::size(kStarBitActions)))
+        return;
+    const Mod mod = kStarBitActions[action];
+    if (enabled(mod))
+        Input::injectActionPress(kActions[static_cast<int>(mod)]);
+}
+
+void clearStarBitPresses() {
+    for (Mod mod : kStarBitActions)
+        Input::takeActionPresses(kActions[static_cast<int>(mod)]);
 }
 
 std::string serialize() {

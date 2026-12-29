@@ -196,7 +196,20 @@ extern "C" __attribute__((visibility("default"))) void galaxypad_engine_pause(in
     App::Seam::setPaused(paused != 0);
     gPausedAudio.store(paused != 0);
     PetariNative::AudioSDL::setGain(paused ? 0.0f : gVolume.load());
-    if (paused) Input::focusChanged(false);  // nothing stays held while paused
+    if (paused) {
+        Input::focusChanged(false);
+        PetariNative::Mods::clearStarBitPresses();
+    }
+}
+
+// GalaxyPad owns the saved preferences. Input is edge-triggered on the UI
+// thread, with normal targeting and collection checks left to the game.
+extern "C" __attribute__((visibility("default"))) void galaxypad_engine_star_bit_enabled(int action, int enabled) {
+    PetariNative::Mods::setStarBitEnabled(action, enabled != 0);
+}
+
+extern "C" __attribute__((visibility("default"))) void galaxypad_engine_star_bit_press(int action) {
+    if (App::Events::gameStarted() && !gPausedAudio.load()) PetariNative::Mods::pressStarBit(action);
 }
 
 // Audio menu: 0 (mute) to 1.

@@ -25,6 +25,12 @@ const char* description(Mod mod);   // "Collect visible Star Bits", for the menu
 bool enabled(Mod mod);  // any thread
 void setEnabled(Mod mod, bool on);
 
+// Host controls use stable IDs (0 collect, 1 shoot) independent of keyboard mappings.
+// Call from the same UI thread, with the game consuming presses on its own thread.
+void setStarBitEnabled(int action, bool on);
+void pressStarBit(int action);
+void clearStarBitPresses();
+
 // Reads mods.txt (a missing file leaves every mod off), then PETARI_MODS.
 // Unknown names or values are an error; nothing changes on error.
 bool load(const std::filesystem::path& file, std::string* error);
